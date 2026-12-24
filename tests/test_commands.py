@@ -206,8 +206,8 @@ async def test_browser_options_tolerate_invalid_environment_timeout() -> None:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("timeout", ["0", "-1"])
-async def test_browser_timeout_must_be_positive(timeout: str) -> None:
-    exit_code, config = await _invoke_with_browser_options(["--browser-timeout", timeout], {})
+@pytest.mark.parametrize("browser_timeout", ["0", "-1"])
+async def test_browser_timeout_must_be_positive(browser_timeout: str) -> None:
+    exit_code, config = await _invoke_with_browser_options(["--browser-timeout", browser_timeout], {})
     assert exit_code == 2  # noqa: PLR2004
     assert config is None

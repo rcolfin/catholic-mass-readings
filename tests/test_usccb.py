@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any, Final
 
 import pytest
+from bs4 import BeautifulSoup
 from curl_cffi import requests
 
 from catholic_mass_readings import USCCB, constants, models
@@ -30,12 +31,14 @@ def _setup_mock(monkeypatch: Any, html_path: Path) -> None:
     monkeypatch.setattr(requests.AsyncSession, "get", mock_async_get)
 
 
-async def _test_mass_parse(monkeypatch: Any, html_path: Path, mass_json_path: Path) -> None:
+async def _test_mass_parse(
+    monkeypatch: Any, html_path: Path, mass_json_path: Path, type_: models.MassType = models.MassType.DEFAULT
+) -> None:
     expected_mass_json = json.loads(mass_json_path.read_text(encoding="utf-8"))  # noqa: ASYNC240
     _setup_mock(monkeypatch, html_path)
     async with USCCB() as usccb:
         date = dt.datetime.strptime(expected_mass_json["date"], "%Y-%m-%d").date()  # noqa: DTZ007
-        mass = await usccb.get_mass(date, models.MassType.DEFAULT)
+        mass = await usccb.get_mass(date, type_)
         assert mass is not None
         assert expected_mass_json == mass.to_dict()
 
@@ -54,6 +57,30 @@ async def test_multiple_reading_parse(monkeypatch: Any) -> None:
     html_path = DATA_PATH / "mass-multiple-readings.html"
     mass_json_path = DATA_PATH / "mass-multiple-readings.json"
     await _test_mass_parse(monkeypatch, html_path, mass_json_path)
+
+
+def test_get_sections_falls_back_to_sibling_text_when_no_p_tags() -> None:
+    """A content-header with no `<p>` siblings should still produce a Reading, via fallback text."""
+    html = (
+        '<header class="content-header"><h3 class="name">Reading 1</h3>'
+        '<p class="address"><a href="https://bible.usccb.org/bible/genesis/1?1">Genesis 1:1</a></p></header>'
+        "<div>In the beginning God created the heavens and the earth.</div>"
+        '<header class="content-header"><h3 class="name">Next</h3>'
+        '<p class="address"><a href="https://bible.usccb.org/bible/exodus/1?1">Exodus 1:1</a></p></header>'
+    )
+    soup = BeautifulSoup(html, "html5lib")
+    sections = USCCB()._get_sections(soup)  # noqa: SLF001
+    assert len(sections) == 1
+    assert len(sections[0].readings) == 1
+    assert sections[0].readings[0].text == "In the beginning God created the heavens and the earth."
+
+
+@pytest.mark.asyncio
+async def test_alternative_reading_parse(monkeypatch: Any) -> None:
+    """Tests mass with an alternative ("OR:") Gospel reading"""
+    html_path = DATA_PATH / "mass-alternative-reading.html"
+    mass_json_path = DATA_PATH / "mass-alternative-reading.json"
+    await _test_mass_parse(monkeypatch, html_path, mass_json_path, models.MassType.VIGIL)
 
 
 # ---------------------------------------------------------------------------

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
 import datetime as dt
-from typing import Final
+from typing import TYPE_CHECKING, Final, cast
 
 import pytest
 from bs4 import BeautifulSoup
 
 from catholic_mass_readings import utils
+
+if TYPE_CHECKING:
+    from bs4.element import Tag
 
 _GENESIS_LINK: Final[str] = "https://bible.usccb.org/bible/genesis/1?1"
 _LUKE_LINK: Final[str] = "https://bible.usccb.org/bible/luke/1?26"
@@ -37,6 +40,46 @@ def test_find_iter_by_tag_name() -> None:
     soup = BeautifulSoup("<p>A</p><p>B</p><div>C</div>", "html5lib")
     results = list(utils.find_iter(soup, name="p"))
     assert len(results) == 2  # noqa: PLR2004
+
+
+# ---------------------------------------------------------------------------
+# find_next_siblings_until
+# ---------------------------------------------------------------------------
+
+
+def test_find_next_siblings_until_yields_siblings_until_stop() -> None:
+    html = "<header>H</header><p>A</p><p>B</p><header>Next</header><p>C</p>"
+    soup = BeautifulSoup(html, "html5lib")
+    header = cast("Tag", soup.find("header"))
+    results = list(utils.find_next_siblings_until(header, "p", "header"))
+    assert [r.get_text() for r in results] == ["A", "B"]
+
+
+def test_find_next_siblings_until_ignores_non_sibling_descendants() -> None:
+    html = '<header><p class="address">inside</p></header><p>A</p><header>Next</header>'
+    soup = BeautifulSoup(html, "html5lib")
+    header = cast("Tag", soup.find("header"))
+    results = list(utils.find_next_siblings_until(header, "p", "header"))
+    assert [r.get_text() for r in results] == ["A"]
+
+
+def test_find_next_siblings_until_with_stop_class_ignores_unrelated_header() -> None:
+    html = (
+        '<header class="content-header">H</header><p>A</p><header>Ad widget</header><p>B</p>'
+        '<header class="content-header">Next</header><p>C</p>'
+    )
+    soup = BeautifulSoup(html, "html5lib")
+    header = cast("Tag", soup.find("header"))
+    results = list(utils.find_next_siblings_until(header, "p", "header", stop_class="content-header"))
+    assert [r.get_text() for r in results] == ["A", "B"]
+
+
+def test_find_next_siblings_until_with_name_none_yields_every_sibling() -> None:
+    html = '<header class="content-header">H</header><p>A</p><div>B</div><header class="content-header">Next</header>'
+    soup = BeautifulSoup(html, "html5lib")
+    header = cast("Tag", soup.find("header"))
+    results = list(utils.find_next_siblings_until(header, None, "header", stop_class="content-header"))
+    assert [r.get_text() for r in results] == ["A", "B"]
 
 
 # ---------------------------------------------------------------------------

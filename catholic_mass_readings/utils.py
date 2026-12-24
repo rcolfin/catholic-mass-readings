@@ -45,6 +45,37 @@ def find_iter(parent: Tag, *, name: str | None = None, class_: str | None = None
         container = container.find_next(name=name, class_=class_)
 
 
+def find_next_siblings_until(
+    container: Tag, name: str | None, stop: str, *, stop_class: str | None = None
+) -> Iterable[Tag]:
+    """
+    Yields tags among `container`'s next siblings, stopping once a sibling named `stop` is reached
+    (without yielding it).
+
+    Uses consecutive `find_next_sibling` calls so it traverses the siblings without
+    loading all of them into memory at once.
+
+    Args:
+        container (Tag): The BeautifulSoup tag whose next siblings are searched.
+        name (str | None): HTML tag name filter (e.g. "p"), or None to match every sibling.
+        stop (str): HTML tag name at which to stop searching.
+        stop_class (str | None): If given, a sibling named `stop` only stops the search when it also
+            carries this CSS class, so an unrelated tag that merely shares the `stop` name is not
+            mistaken for the boundary (e.g. a plain `<header>` widget vs. one classed `content-header`).
+
+    Yields:
+        Tag: Each matching sibling, in document order.
+    """
+    sibling = container.find_next_sibling()
+    while sibling is not None:
+        sib = cast("Tag", sibling)
+        if sib.name == stop and (stop_class is None or stop_class in (sib.get("class") or [])):
+            break
+        if name is None or sib.name == name:
+            yield sib
+        sibling = sib.find_next_sibling()
+
+
 def get_book_from_verse(link: str, text: str) -> dict[str, str] | None:
     """Searches for the book based on the link and text"""
     book = lookup_book(_get_book_name_from_link(link))

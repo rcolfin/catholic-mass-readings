@@ -396,7 +396,7 @@ def test_mass_str_no_date() -> None:
 def test_mass_to_dict_with_datetime_object() -> None:
     """Mass.to_dict() must extract the .date() from a datetime.datetime value."""
     mass = Mass(
-        date=dt.datetime(2025, 8, 6, 10, 30, tzinfo=dt.timezone.utc),  # type: ignore[arg-type]
+        date=dt.datetime(2025, 8, 6, 10, 30, tzinfo=dt.UTC),  # type: ignore[arg-type]
         type_=MassType.DAY,
         url="https://example.com",
         title="Test",
