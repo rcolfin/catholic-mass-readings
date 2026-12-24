@@ -195,9 +195,12 @@ def test_clean_text_semicolon_spacing() -> None:
 
 def test_clean_text_multiple_newlines_collapsed() -> None:
     result = USCCB._clean_text("Line one\n\n\n\nLine two")  # noqa: SLF001
-    assert "Line one" in result
-    assert "Line two" in result
-    assert "\n\n\n" not in result
+    assert result == "Line one\nLine two"
+
+
+def test_clean_text_preserves_single_line_breaks() -> None:
+    result = USCCB._clean_text("Line one\nLine two\nLine three")  # noqa: SLF001
+    assert result == "Line one\nLine two\nLine three"
 
 
 # ---------------------------------------------------------------------------

@@ -275,7 +275,7 @@ class USCCB:
         paragraphs = list(utils.find_next_siblings_until(container, "p", "header", stop_class="content-header"))
         empty = True
         for v, lines in self._get_raw_readings(paragraphs, verses):
-            text = self._clean_text("".join(lines)).strip()
+            text = self._clean_text("\n".join(lines)).strip()
             if text:
                 yield models.Reading(v, text)
                 empty = False
@@ -319,19 +319,19 @@ class USCCB:
     def _clean_text(string: str) -> str:
         text = html.unescape(string.replace("\xa0", " "))
 
-        # Fix common spacing issues
-        text = re.sub(r"\s+", " ", text)  # Multiple spaces to single space
+        # Fix common spacing issues, without touching the line breaks that carry the source's own
+        # line structure (each one came from a `<br>` or a separate paragraph).
+        text = re.sub(r"[ \t]+", " ", text)  # Multiple spaces/tabs to a single space
         text = re.sub(r"\.([A-Z])", r". \1", text)  # Add space after periods before capitals
         text = re.sub(r",([A-Z])", r", \1", text)  # Add space after commas before capitals
         text = re.sub(r";([A-Z])", r"; \1", text)  # Add space after semicolons before capitals
 
-        # Fix line breaks - convert to proper paragraphs
-        text = re.sub(r"\n\s*\n", "\n\n", text)  # Multiple newlines to double newline
-        text = re.sub(r"([.!?])\s*\n([A-Z])", r"\1\n\n\2", text)  # Add paragraph breaks after sentences
+        # Collapse any run of blank lines down to a single line break.
+        text = re.sub(r"\n\s*\n+", "\n", text)
 
-        # Clean up extra whitespace but preserve intentional line breaks
+        # Clean up extra whitespace around each line, but preserve the line breaks themselves.
         lines = (line.strip() for line in text.split("\n") if line.strip())
-        return "\n\n".join(lines).strip()
+        return "\n".join(lines).strip()
 
     async def _request(self, method: Literal["GET", "HEAD"], url: str) -> requests.Response:
         """Performs the request, solving the site's JavaScript challenge if it is encountered."""
