@@ -220,7 +220,7 @@ class USCCB:
         """Parses the Sections (Readings 1, 2, Gospel, Psalms, etc)."""
         sections: list[models.Section] = []
         prev_expects_children = False
-        for container in utils.find_iter(soup, class_="container"):
+        for container in utils.find_iter(soup, class_="content-header"):
             name = container.find(class_="name")
             address = cast("Tag", container.find(class_="address"))
             if not name or not address:
@@ -272,23 +272,28 @@ class USCCB:
         return models.Verse(text, link, book)
 
     def _get_readings(self, container: Tag, verses: list[models.Verse]) -> Iterable[models.Reading]:
-        content_body = cast("Tag", container.find(class_="content-body"))
+        paragraphs = list(utils.find_next_siblings_until(container, "p", "header", stop_class="content-header"))
         empty = True
-        for v, lines in self._get_raw_readings(content_body, verses):
+        for v, lines in self._get_raw_readings(paragraphs, verses):
             text = self._clean_text("".join(lines)).strip()
             if text:
                 yield models.Reading(v, text)
                 empty = False
 
         if empty:
-            yield models.Reading(verses, self._clean_text(content_body.get_text(strip=True, separator="\n")).strip())
+            siblings = utils.find_next_siblings_until(container, None, "header", stop_class="content-header")
+            fallback_text = self._clean_text(
+                "\n".join(sibling.get_text(strip=True, separator="\n") for sibling in siblings)
+            ).strip()
+            if fallback_text:
+                yield models.Reading(verses, fallback_text)
 
     def _get_raw_readings(
-        self, content_body: Tag, verses: list[models.Verse]
+        self, paragraphs: Iterable[Tag], verses: list[models.Verse]
     ) -> Iterable[tuple[list[models.Verse], list[str]]]:
         lines: list[str] = []
         paragraph: Tag
-        for paragraph in content_body.find_all("p"):
+        for paragraph in paragraphs:
             txt = paragraph.get_text(
                 strip=True,
                 separator="\n",

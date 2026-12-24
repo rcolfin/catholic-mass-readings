@@ -1,6 +1,6 @@
 [project]
 name = "catholic-mass-readings"
-version = "0.8.1"
+version = "0.9.0"
 description = "Provides an API for scraping the web page from https://bible.usccb.org/bible/readings/ to get the readings"
 authors = [
     {name = "Robert Colfin", email = "robert.m.colfin@gmail.com"},
@@ -13,11 +13,11 @@ classifiers = [
     "License :: OSI Approved :: Apache Software License",
     "Natural Language :: English",
     "Operating System :: OS Independent",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
 ]
 keywords = [
     "catholic",
@@ -28,7 +28,7 @@ keywords = [
     "scripture",
     "usccb",
 ]
-requires-python = "<4.0,>=3.10"
+requires-python = "<4.0,>=3.11"
 dependencies = [
     "aiofiles>=24.1.0,<26.0.0",
     "anyio>=4.5.2",
@@ -93,7 +93,7 @@ exclude = [
 ]
 line-length = 120
 indent-width = 4
-target-version = "py310"
+target-version = "py311"
 namespace-packages = ["docs/source"]
 
 [tool.ruff.lint.per-file-ignores]

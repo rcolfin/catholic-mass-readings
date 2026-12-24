@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import datetime as dt
-from enum import Enum, EnumMeta, IntEnum, auto, unique
+from enum import Enum, EnumMeta, IntEnum, StrEnum, auto, unique
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from catholic_mass_readings import constants, utils
@@ -23,7 +23,7 @@ class _CaseInsensitiveEnumMeta(EnumMeta):
 
 
 @unique
-class MassType(str, Enum, metaclass=_CaseInsensitiveEnumMeta):
+class MassType(StrEnum, metaclass=_CaseInsensitiveEnumMeta):
     DEFAULT = ""
     DAWN = "DAWN"
     DAY = "DAY"

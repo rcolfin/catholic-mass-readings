@@ -1,7 +1,4 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
         {
@@ -47,6 +44,19 @@
                 "DEFAULT",
                 "--save",
                 "tests/data/mass-multiple-readings.json"
+            ]
+        },
+        {
+            "name": "Debug get-mass (Christmas vigil)",
+            "type": "debugpy",
+            "request": "launch",
+            "module": "catholic_mass_readings",
+            "args": [
+                "get-mass",
+                "--date",
+                "2026-12-25",
+                "-t",
+                "vigil"
             ]
         }
     ]
