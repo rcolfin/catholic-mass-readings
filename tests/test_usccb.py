@@ -203,6 +203,18 @@ def test_clean_text_preserves_single_line_breaks() -> None:
     assert result == "Line one\nLine two\nLine three"
 
 
+def test_clean_text_merges_punctuation_only_line_into_previous() -> None:
+    # get_text(separator="\n") splits trailing punctuation off an inline tag (e.g. </em>?) onto its
+    # own line; it belongs back on the end of the previous line.
+    result = USCCB._clean_text("this day I have begotten you\n?\nOr again")  # noqa: SLF001
+    assert result == "this day I have begotten you?\nOr again"
+
+
+def test_clean_text_does_not_merge_line_with_word_characters() -> None:
+    result = USCCB._clean_text("R. (2a)\nFor ever I will sing the goodness of the Lord.")  # noqa: SLF001
+    assert result == "R. (2a)\nFor ever I will sing the goodness of the Lord."
+
+
 # ---------------------------------------------------------------------------
 # get_mass_from_date — failure path
 # ---------------------------------------------------------------------------
