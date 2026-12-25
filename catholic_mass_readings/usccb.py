@@ -27,6 +27,11 @@ _MAX_CONCURRENT_CLEARANCES: Final[int] = 3
 
 _OBOLUS_COOKIE_PREFIX: Final[str] = "X_Obolus_"
 
+# A line that is nothing but punctuation (e.g. a lone "?"), produced when `get_text(separator="\n")`
+# splits trailing punctuation off of an inline-formatted (e.g. `<em>`) run of text. It belongs on the
+# end of the previous line, not on its own.
+_PUNCTUATION_ONLY_LINE_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[^\w\s]+$")
+
 
 class USCCB:
     """Interface for querying the Daily Readings from https://bible.usccb.org/bible/readings/"""
@@ -330,8 +335,17 @@ class USCCB:
         text = re.sub(r"\n\s*\n+", "\n", text)
 
         # Clean up extra whitespace around each line, but preserve the line breaks themselves.
-        lines = (line.strip() for line in text.split("\n") if line.strip())
-        return "\n".join(lines).strip()
+        lines = [line.strip() for line in text.split("\n") if line.strip()]
+
+        # A line that is nothing but punctuation belongs at the end of the previous line.
+        merged_lines: list[str] = []
+        for line in lines:
+            if merged_lines and _PUNCTUATION_ONLY_LINE_PATTERN.match(line):
+                merged_lines[-1] += line
+            else:
+                merged_lines.append(line)
+
+        return "\n".join(merged_lines).strip()
 
     async def _request(self, method: Literal["GET", "HEAD"], url: str) -> requests.Response:
         """Performs the request, solving the site's JavaScript challenge if it is encountered."""
